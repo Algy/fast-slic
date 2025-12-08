@@ -106,17 +106,18 @@ def _check_openmp():
     return _compile_and_check(omp_test, ['-fopenmp', '-lgomp'])
 
 def _check_avx2():
-    from cpuid.cpuid import CPUID
+    import cpuid
     try:
         # Invoke CPUID instruction with eax 0x7
         # ECX bit 5: AVX2 support
         # For more information, refer to https://en.wikipedia.org/wiki/CPUID
         input_eax = 0x7
-        output_eax, output_ebx, output_ecx, output_edx = CPUID()(input_eax)
+        output_eax, output_ebx, output_ecx, output_edx = cpuid.cpuid_count(input_eax, 0)
         bits = bin(output_ebx)[::-1]
         avx2_support = bits[5]
         return avx2_support == '1'
-    except:
+    except Exception as e:
+        print(f"Failed to check AVX2 support: {e}")
         return False
 
 def _check_neon():
@@ -170,11 +171,11 @@ cpp_sources = [
 
 setup(
     name="fast-slic",
-    version="0.4.0",
+    version="0.4.1",
     description="Fast Slic Superpixel Implementation",
     author="Alchan Kim",
     author_email="a9413miky@gmail.com",
-    setup_requires = ["cython", "numpy"],
+    setup_requires = ["cython", "numpy", "cpuid"],
     install_requires=["numpy"],
     python_requires=">=3.5",
     license="MIT",

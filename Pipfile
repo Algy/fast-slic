@@ -9,6 +9,7 @@ numpy = "*"
 [dev-packages]
 pytest = "*"
 pillow = "*"
+cpuid = "*"
 
 [requires]
 python_version = "3.6"
