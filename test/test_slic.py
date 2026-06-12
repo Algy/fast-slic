@@ -52,6 +52,17 @@ def test_slic_model_clusters():
         assert isinstance(cluster['num_members'], int)
 
 
+def test_slic_model_cluster_colors_are_rgb_when_lab_conversion_enabled():
+    x = np.zeros([4, 4, 3], np.uint8)
+    x[..., 0] = 255
+
+    slic = Slic(num_components=1, min_size_factor=0)
+    slic.iterate(x)
+
+    assert slic.slic_model.clusters[0]['color'] == (255, 0, 0)
+    assert tuple(slic.slic_model.to_yxmrgb()[0, 3:]) == (255, 0, 0)
+
+
 
 def test_slic_model_clusters_setter():
     x = np.zeros([480, 640, 3], np.uint8)

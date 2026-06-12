@@ -20,6 +20,50 @@ namespace fslic {
     }
 
     template<typename DistType>
+    void BaseContext<DistType>::update_public_cluster_centroids(const uint16_t *assignment) {
+        if (K <= 0 || H <= 0 || W <= 0) return;
+
+        std::vector<uint32_t> num_cluster_members(K, 0);
+        std::vector<uint64_t> cluster_acc_vec(K * 5, 0); // sum of [y, x, r, g, b] in cluster
+
+        for (int i = 0; i < H; i++) {
+            for (int j = 0; j < W; j++) {
+                uint16_t cluster_no = assignment[W * i + j];
+                if (cluster_no >= (uint16_t)K) continue;
+                num_cluster_members[cluster_no]++;
+                cluster_acc_vec[5 * cluster_no + 0] += i;
+                cluster_acc_vec[5 * cluster_no + 1] += j;
+                cluster_acc_vec[5 * cluster_no + 2] += image[3 * (W * i + j)];
+                cluster_acc_vec[5 * cluster_no + 3] += image[3 * (W * i + j) + 1];
+                cluster_acc_vec[5 * cluster_no + 4] += image[3 * (W * i + j) + 2];
+            }
+        }
+
+        bool centroid_qt = centroid_quantization_enabled();
+        for (int k = 0; k < K; k++) {
+            Cluster *cluster = &clusters[k];
+            uint32_t num_current_members = num_cluster_members[k];
+            cluster->num_members = num_current_members;
+
+            if (num_current_members == 0) continue;
+
+            if (centroid_qt) {
+                cluster->y = (float)((cluster_acc_vec[5 * k + 0] + num_current_members / 2) / num_current_members);
+                cluster->x = (float)((cluster_acc_vec[5 * k + 1] + num_current_members / 2) / num_current_members);
+                cluster->r = (float)((cluster_acc_vec[5 * k + 2] + num_current_members / 2) / num_current_members);
+                cluster->g = (float)((cluster_acc_vec[5 * k + 3] + num_current_members / 2) / num_current_members);
+                cluster->b = (float)((cluster_acc_vec[5 * k + 4] + num_current_members / 2) / num_current_members);
+            } else {
+                cluster->y = (float)cluster_acc_vec[5 * k + 0] / num_current_members;
+                cluster->x = (float)cluster_acc_vec[5 * k + 1] / num_current_members;
+                cluster->r = (float)cluster_acc_vec[5 * k + 2] / num_current_members;
+                cluster->g = (float)cluster_acc_vec[5 * k + 3] / num_current_members;
+                cluster->b = (float)cluster_acc_vec[5 * k + 4] / num_current_members;
+            }
+        }
+    }
+
+    template<typename DistType>
     void BaseContext<DistType>::set_spatial_patch() {
         float coef = 1.0f / ((float)S / compactness);
         coef *= (1 << color_shift);
@@ -191,6 +235,10 @@ namespace fslic {
             {
                 fstimer::Scope s("enforce_connectivity");
                 enforce_connectivity(assignment);
+            }
+            if (convert_to_lab) {
+                fstimer::Scope s("update_public_cluster_centroids");
+                update_public_cluster_centroids(assignment);
             }
         }
         last_timing_report = fstimer::get_report();

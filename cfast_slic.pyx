@@ -101,7 +101,7 @@ cdef class SlicModel:
         cdef cfast_slic.Cluster* cluster
         cdef int i
 
-        cdef np.ndarray[np.float, ndim=2, mode='c'] result = np.ndarray([self.num_components, 6], dtype=np.float)
+        cdef np.ndarray[np.float64_t, ndim=2, mode='c'] result = np.ndarray([self.num_components, 6], dtype=np.float64)
         for i in range(0, self.num_components):
             cluster = self._c_clusters + i
             result[i, 0] = cluster.y
