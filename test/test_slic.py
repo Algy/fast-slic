@@ -63,6 +63,48 @@ def test_slic_model_cluster_colors_are_rgb_when_lab_conversion_enabled():
     assert tuple(slic.slic_model.to_yxmrgb()[0, 3:]) == (255, 0, 0)
 
 
+def test_slic_model_cluster_colors_are_final_assignment_rgb_without_lab_conversion():
+    x = np.zeros([5, 1, 3], np.uint8)
+    x[:3, 0, 0] = 255
+    x[3:, 0, 2] = 255
+
+    slic = Slic(num_components=1, min_size_factor=0, convert_to_lab=False)
+    slic.iterate(x)
+
+    assert slic.slic_model.clusters[0] == dict(
+        number=0,
+        yx=(2.0, 0.0),
+        color=(153.0, 0.0, 102.0),
+        num_members=5,
+    )
+
+
+def test_slic_model_cluster_centroids_match_final_assignment_when_lab_conversion_enabled():
+    x = np.random.default_rng(0).integers(0, 256, [7, 7, 3], dtype=np.uint8)
+
+    slic = Slic(num_components=3, min_size_factor=0)
+    assignment = slic.iterate(x, max_iter=2)
+
+    for cluster in slic.slic_model.clusters:
+        mask = assignment == cluster["number"]
+        ys, xs = np.where(mask)
+        colors = x[mask]
+        num_members = len(ys)
+
+        expected_yx = (
+            float((int(ys.sum()) + num_members // 2) // num_members),
+            float((int(xs.sum()) + num_members // 2) // num_members),
+        )
+        expected_color = tuple(
+            float((int(colors[:, ch].sum()) + num_members // 2) // num_members)
+            for ch in range(3)
+        )
+
+        assert cluster["yx"] == expected_yx
+        assert cluster["color"] == expected_color
+        assert cluster["num_members"] == num_members
+
+
 
 def test_slic_model_clusters_setter():
     x = np.zeros([480, 640, 3], np.uint8)

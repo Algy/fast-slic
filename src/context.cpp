@@ -20,7 +20,7 @@ namespace fslic {
     }
 
     template<typename DistType>
-    void BaseContext<DistType>::update_public_cluster_centroids(const uint16_t *assignment) {
+    void BaseContext<DistType>::update_public_clusters_from_assignment(const uint16_t *assignment) {
         if (K <= 0 || H <= 0 || W <= 0) return;
 
         std::vector<uint32_t> num_cluster_members(K, 0);
@@ -236,9 +236,9 @@ namespace fslic {
                 fstimer::Scope s("enforce_connectivity");
                 enforce_connectivity(assignment);
             }
-            if (convert_to_lab) {
-                fstimer::Scope s("update_public_cluster_centroids");
-                update_public_cluster_centroids(assignment);
+            {
+                fstimer::Scope s("update_public_clusters_from_assignment");
+                update_public_clusters_from_assignment(assignment);
             }
         }
         last_timing_report = fstimer::get_report();
