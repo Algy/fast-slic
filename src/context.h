@@ -77,6 +77,7 @@ namespace fslic {
         void prepare_spatial();
         void assign();
         void update();
+        void update_public_clusters_from_assignment(const uint16_t *assignment);
     protected:
         void full_assign();
         template <typename T>
